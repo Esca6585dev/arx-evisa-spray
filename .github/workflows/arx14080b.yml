@@ -1,7 +1,7 @@
 name: arx14080b
 on:
   push:
-    branches: [ 'arx14080' ]
+    branches: [ 'main' ]
   workflow_dispatch:
 jobs:
   spray:
