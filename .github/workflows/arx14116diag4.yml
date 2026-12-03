@@ -1,0 +1,27 @@
+name: arx14116diag4
+on:
+  push:
+    branches: [ 'main' ]
+  workflow_dispatch:
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check numpy opencv-python-headless
+      - name: diag4
+        env:
+          NREQ: '10'
+        run: cd .github && python3 -u diag4_engine.py
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arx14116diag4
+          path: .github/out/
+          if-no-files-found: ignore

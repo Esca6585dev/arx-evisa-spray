@@ -1,0 +1,48 @@
+name: arx14080b
+on:
+  push:
+    branches: [ 'arx14080' ]
+  workflow_dispatch:
+jobs:
+  spray:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        idx: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check numpy opencv-python-headless
+      - name: spray
+        env:
+          JOB_INDEX: ${{ matrix.idx }}
+          JOB_N: '80'
+          TIME_LIMIT: '300'
+          MAXW: '8'
+          INFLIGHT: '6'
+          BURST: '24'
+          GLOBAL_GAP: '0.4'
+          CAP_GAP: '0.2'
+          SIGNIN_GAP: '0.4'
+          R0: '120'
+          SKIP_EXTRAS: '5'
+          SKIP_DIAG: '1'
+          EVISA_SOCKS: ''
+          CAPSRC: 'cf'
+          PATHS: '/api/tk/auth/signin,/api/en/auth/signin,/api/auth/signin'
+          DEADSTOP_N: '20'
+          SPLIT_STEP: '10'
+        run: cd .github && python3 -u arx14080_engine.py
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arx14080b-${{ matrix.idx }}
+          path: .github/out/
+          if-no-files-found: ignore
