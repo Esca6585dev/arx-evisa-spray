@@ -1,0 +1,42 @@
+name: arx14159cal
+on:
+  push:
+    branches: [ 'arx14159c' ]
+  workflow_dispatch:
+jobs:
+  cal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { idx: 0, mode: calib }
+          - { idx: 1, mode: calib }
+          - { idx: 2, mode: calib }
+          - { idx: 3, mode: calib }
+          - { idx: 4, mode: nocap }
+          - { idx: 5, mode: nocap }
+          - { idx: 6, mode: lockE }
+          - { idx: 7, mode: lockA }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check numpy opencv-python-headless
+      - name: calib
+        env:
+          JOB_INDEX: ${{ matrix.idx }}
+          MODE: ${{ matrix.mode }}
+          SIGNIN_GAP: '1.2'
+        run: cd .github/arx14159 && python3 -u calib_engine.py
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cal-${{ matrix.idx }}
+          path: .github/arx14159/out/
+          if-no-files-found: ignore
