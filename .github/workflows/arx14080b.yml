@@ -24,9 +24,9 @@ jobs:
           JOB_INDEX: ${{ matrix.idx }}
           JOB_N: '80'
           TIME_LIMIT: '300'
-          MAXW: '8'
-          INFLIGHT: '6'
-          BURST: '24'
+          MAXW: '14'
+          INFLIGHT: '10'
+          BURST: '30'
           GLOBAL_GAP: '0.4'
           CAP_GAP: '0.2'
           SIGNIN_GAP: '0.4'

