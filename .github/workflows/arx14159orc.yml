@@ -1,0 +1,41 @@
+name: arx14159orc
+on:
+  push:
+    branches: [ 'arx14159d' ]
+  workflow_dispatch:
+jobs:
+  orc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { idx: 0, names: '["zz14159a@evisa.gov.tm","contact@emintravels.com","zz14159b@evisa.gov.tm","visa@trawelco.com","aatayev"]' }
+          - { idx: 1, names: '["zz14159a@evisa.gov.tm","contact@emintravels.com","zz14159b@evisa.gov.tm","visa@trawelco.com","aatayev"]' }
+          - { idx: 2, names: '["aatayev","mfa","test2","admin","zzq14159a"]' }
+          - { idx: 3, names: '["aatayev","mfa","test2","admin","zzq14159a"]' }
+          - { idx: 4, names: '["zzq14159a","aatayev","zzq14159c","mfa","zzq14159e"]' }
+          - { idx: 5, names: '["contact@emintravels.com","zz14159a@evisa.gov.tm","visa@trawelco.com","zz14159b@evisa.gov.tm","admin@evisa.gov.tm"]' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check numpy opencv-python-headless
+      - name: orc
+        env:
+          JOB_INDEX: ${{ matrix.idx }}
+          MODE: oracle
+          NAMES: ${{ matrix.names }}
+          SIGNIN_GAP: '1.5'
+        run: cd .github/arx14159 && python3 -u calib_engine.py
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orc-${{ matrix.idx }}
+          path: .github/arx14159/out/
+          if-no-files-found: ignore
