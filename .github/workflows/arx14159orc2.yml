@@ -1,0 +1,43 @@
+name: arx14159orc2
+on:
+  push:
+    branches: [ 'arx14159e' ]
+  workflow_dispatch:
+jobs:
+  orc2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include:
+          - { idx: 0, mode: timing, names: '["visa@trawelco.com","zz14159a@evisa.gov.tm","visa@trawelco.com","zz14159b@evisa.gov.tm","visa@trawelco.com","zz14159c@evisa.gov.tm","visa@trawelco.com","zz14159d@evisa.gov.tm"]' }
+          - { idx: 1, mode: timing, names: '["zz14159e@evisa.gov.tm","visa@trawelco.com","zz14159f@evisa.gov.tm","visa@trawelco.com","zz14159g@evisa.gov.tm","visa@trawelco.com","zz14159h@evisa.gov.tm","visa@trawelco.com"]' }
+          - { idx: 2, mode: lockN, names: '["contact@emintravels.com"]' }
+          - { idx: 3, mode: lockN, names: '["visa@trawelco.com"]' }
+          - { idx: 4, mode: lockN, names: '["zz14159a@evisa.gov.tm"]' }
+          - { idx: 5, mode: lockN, names: '["zzq14159a"]' }
+          - { idx: 6, mode: reqpw, names: '[{"email":"contact@emintravels.com"},{"email":"visa@trawelco.com"},{"email":"zz14159a@evisa.gov.tm"},{"loginIdentifier":"contact@emintravels.com"},{"loginIdentifier":"zz14159a@evisa.gov.tm"},{"email":"aatayev"}]' }
+          - { idx: 7, mode: reqpw, names: '[{"loginIdentifier":"visa@trawelco.com"},{"loginIdentifier":"zz14159b@evisa.gov.tm"},{"email":"mfa"},{"loginIdentifier":"admin"}]' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check numpy opencv-python-headless
+      - name: orc2
+        env:
+          JOB_INDEX: ${{ matrix.idx }}
+          MODE: ${{ matrix.mode }}
+          NAMES: ${{ matrix.names }}
+          SIGNIN_GAP: '1.2'
+        run: cd .github/arx14159 && python3 -u calib_engine.py
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orc2-${{ matrix.idx }}
+          path: .github/arx14159/out/
+          if-no-files-found: ignore
